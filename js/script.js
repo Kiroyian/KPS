@@ -442,6 +442,8 @@ async function initAdminPage() {
   const loginForm = document.getElementById('adminLoginForm');
   const adminLoginPanel = document.getElementById('adminLoginPanel');
   const adminDashboard = document.getElementById('adminDashboard');
+  const adminProfileName = document.getElementById('adminProfileName');
+  const adminProfileAvatar = document.getElementById('adminProfileAvatar');
   const logoutButton = document.getElementById('adminLogout');
   const noticeForm = document.getElementById('noticeForm');
   const scheduleForm = document.getElementById('scheduleForm');
@@ -524,38 +526,81 @@ async function initAdminPage() {
     return;
   }
 
-  await setDefaultAdminCredentials();
+    // Check whether the administrator is already authenticated
+  try {
+    const response = await fetch('/api/auth/me', {
+      method: 'GET',
+      credentials: 'include'
+    });
 
-  const authenticated = sessionStorage.getItem(STORAGE_ADMIN_AUTH) === 'true';
-  if (authenticated) {
-    showAdminDashboard();
+    if (response.ok) {
+      const data = await response.json();
+
+      if (data.authenticated) {
+        showAdminDashboard(data.user);
+      }
+    }
+  } catch (error) {
+    console.error('Authentication check failed:', error);
   }
 
+  // Admin login
   if (loginForm) {
     loginForm.addEventListener('submit', async event => {
       event.preventDefault();
-      const username = document.getElementById('adminUsername')?.value.trim() || '';
-      const password = document.getElementById('adminPassword')?.value.trim() || '';
 
-      if (!localStorage.getItem(STORAGE_ADMIN_USER_HASH) || !localStorage.getItem(STORAGE_ADMIN_PASS_HASH)) {
-        await setDefaultAdminCredentials();
-      }
+      const username =
+        document.getElementById('adminUsername')?.value.trim() || '';
 
-      const storedUserHash = localStorage.getItem(STORAGE_ADMIN_USER_HASH);
-      const storedPassHash = localStorage.getItem(STORAGE_ADMIN_PASS_HASH);
-      const [userHash, passHash] = await Promise.all([hashString(username), hashString(password)]);
-      if (userHash === storedUserHash && passHash === storedPassHash) {
-        sessionStorage.setItem(STORAGE_ADMIN_AUTH, 'true');
-        showAdminDashboard();
+      const password =
+        document.getElementById('adminPassword')?.value || '';
+
+      if (!username || !password) {
+        alert('Please enter your username and password.');
         return;
       }
-      alert('Invalid admin credentials.');
+
+      try {
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            username,
+            password
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          alert(data.message || 'Invalid admin credentials.');
+          return;
+        }
+
+        showAdminDashboard(data.user);
+
+      } catch (error) {
+        console.error('Login error:', error);
+        alert('Unable to connect to the KPS server. Please try again.');
+      }
     });
   }
 
+  // Admin logout
   if (logoutButton) {
-    logoutButton.addEventListener('click', () => {
-      sessionStorage.removeItem(STORAGE_ADMIN_AUTH);
+    logoutButton.addEventListener('click', async () => {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          credentials: 'include'
+        });
+      } catch (error) {
+        console.error('Logout error:', error);
+      }
+
       adminDashboard.classList.add('hidden');
       adminLoginPanel.classList.remove('hidden');
     });
@@ -726,7 +771,14 @@ async function initAdminPage() {
   });
 }
 
-  function showAdminDashboard() {
+  function showAdminDashboard(user) {
+    const username = user?.username || 'Admin';
+    if (adminProfileName) {
+      adminProfileName.textContent = username;
+    }
+    if (adminProfileAvatar) {
+      adminProfileAvatar.textContent = username.trim().charAt(0).toUpperCase() || 'A';
+    }
     adminLoginPanel.classList.add('hidden');
     adminDashboard.classList.remove('hidden');
     renderStudentDownloads();

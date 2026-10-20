@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800&display=swap');
 
 body,
 button,
@@ -11,6 +11,12 @@ textarea {
 body {
   font-size: 16px;
   line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Lora', Georgia, serif;
 }
 
 /* Overlay */
@@ -161,6 +167,10 @@ body {
   min-height: 18px;
   margin: 4px 0 0;
   font-size: 13px;
+}
+
+.auth-box > .form-message:empty {
+  display: none;
 }
 
 .form-message.error {

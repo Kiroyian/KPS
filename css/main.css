@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700;800&display=swap');
 
 body {
     margin: 0;
@@ -6,6 +6,12 @@ body {
   font-family: 'Nunito Sans', sans-serif;
   font-size: 16px;
   line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Lora', Georgia, serif;
 }
 
 /* Reset default browser spacing */
@@ -74,6 +80,54 @@ transition:0.3s;
 .nav-menu a:hover,
 .dropdown-toggle:hover{
 color:#ffd43b;
+}
+
+.nav-menu #publicAuthActions{
+display:flex;
+align-items:center;
+gap:16px;
+}
+
+.nav-menu .nav-account{
+display:flex;
+align-items:center;
+gap:12px;
+}
+
+.nav-profile{
+display:flex;
+align-items:center;
+gap:8px;
+}
+
+.nav-profile-avatar{
+display:grid;
+width:34px;
+height:34px;
+place-items:center;
+border-radius:50%;
+background:#fff;
+color:#6f4e37;
+font-weight:800;
+}
+
+.nav-profile strong{
+max-width:150px;
+overflow-wrap:anywhere;
+}
+
+.nav-logout{
+border:1px solid rgba(255,255,255,.75);
+border-radius:6px;
+padding:7px 12px;
+background:transparent;
+color:#fff;
+font:inherit;
+cursor:pointer;
+}
+
+.nav-logout:hover{
+background:rgba(255,255,255,.14);
 }
 
 .dropdown{
@@ -1607,6 +1661,44 @@ line-height:1.7;
 color:#444;
 }
 
+.admin-account{
+display:flex;
+flex-direction:column;
+align-items:center;
+gap:12px;
+min-width:140px;
+}
+
+.admin-profile{
+display:flex;
+align-items:center;
+gap:10px;
+}
+
+.admin-profile-avatar{
+display:grid;
+width:44px;
+height:44px;
+place-items:center;
+border-radius:50%;
+background:#6f4e37;
+color:#fff;
+font-size:18px;
+font-weight:700;
+}
+
+.admin-profile-label{
+display:block;
+color:#4c5568;
+font-size:12px;
+}
+
+.admin-profile strong{
+display:block;
+color:#342a24;
+overflow-wrap:anywhere;
+}
+
 .admin-margin{
 margin-top:24px;
 }
@@ -2223,4 +2315,3 @@ outline:none;
 .admin-schedule-form select {
   appearance:none;
 }
-

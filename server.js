@@ -1,7 +1,11 @@
 const express = require("express");
 const { MongoClient } = require("mongodb");
+const session = require("express-session");
 require("dotenv").config();
 
+const createAuthRoutes = require("./routes/authRoutes");
+const createPublicAccountRoutes = require("./routes/publicAccountRoutes");
+const createUserRoutes = require("./routes/userRoutes");
 const createStudentRoutes = require("./routes/studentRoutes");
 const createTimetableRoutes = require("./routes/timetableRoutes");
 const createFeedbackRoutes = require("./routes/feedbackRoutes");
@@ -19,6 +23,18 @@ const client = new MongoClient(MONGO_URI);
 let db;
 
 app.use(express.json());
+
+app.use(session({
+    secret: "KPS_LOCAL_SESSION_SECRET_CHANGE_LATER",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: false,
+        sameSite: "lax"
+    }
+}));
+
 app.use(express.static(__dirname));
 
 app.get("/api/health", async (req, res) => {
@@ -44,11 +60,17 @@ async function startServer() {
 
         db = client.db(DB_NAME);
 
+        await db.collection("publicAccounts").createIndex({ email: 1 }, { unique: true });
+
+        app.use("/api/auth", createAuthRoutes(db));
+        app.use("/api/account", createPublicAccountRoutes(db));
+        app.use("/api/users", createUserRoutes(db));
         app.use("/api/students", createStudentRoutes(db));
         app.use("/api/timetable", createTimetableRoutes(db));
         app.use("/api/feedback", createFeedbackRoutes(db));
         app.use("/api/teachers", createTeacherRoutes(db));
         app.use("/api/teacherAssignments", createTeacherAssignmentRoutes(db));
+
         console.log("Connected to MongoDB");
         console.log(`Database: ${DB_NAME}`);
 

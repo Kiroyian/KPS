@@ -29,7 +29,16 @@
         <h1>School Admin Dashboard</h1>
         <p>Admin tasks: view registered students who downloaded application forms, track office submissions, update notices, and manage timetables.</p>
       </div>
-      <button id="adminLogout" class="btn">Logout</button>
+      <div class="admin-account">
+        <div class="admin-profile">
+          <span class="admin-profile-avatar" id="adminProfileAvatar" aria-hidden="true">A</span>
+          <div>
+            <span class="admin-profile-label">Signed in as</span>
+            <strong id="adminProfileName">Admin</strong>
+          </div>
+        </div>
+        <button id="adminLogout" class="btn">Logout</button>
+      </div>
     </div>
 
     <div class="admin-workspace">
@@ -68,6 +77,11 @@
           <button id="openTeacherAssignmentModal" class="admin-tool-link" type="button">
             <span class="admin-tool-icon" aria-hidden="true">&#43;</span>
             <span><strong>Manage Teacher Assignments</strong><small>Edit teacher assignments</small></span>
+          </button>
+
+          <button id="openAdminUserManagementModal" class="admin-tool-link" type="button">
+            <span class="admin-tool-icon" aria-hidden="true">&#43;</span>
+            <span><strong>Admin Users Management</strong><small>Manage Administrator Accounts</small></span>
           </button>
         </nav>
       </aside>
@@ -506,7 +520,117 @@
     </div>
 
   </div>
-</div>
+  </div>
+
+      <!-- Admin User Management Modal -->
+    <div class="admin-modal hidden" id="adminUserManagementModal" aria-hidden="true">
+      <div class="modal-card modal-card--wide">
+
+        <div class="modal-header">
+          <div>
+            <h2>Admin User Management</h2>
+            <p>Create, edit, activate, deactivate, and delete administrator accounts.</p>
+          </div>
+
+          <button
+            type="button"
+            class="modal-close"
+            data-modal="adminUserManagementModal"
+            aria-label="Close admin user management"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="admin-user-management-actions">
+          <button
+            type="button"
+            id="addAdminUserButton"
+            class="btn btn-secondary"
+          >
+            Add Admin User
+          </button>
+        </div>
+
+        <!-- Admin User Form -->
+        <div id="adminUserFormContainer" class="hidden">
+
+          <form id="adminUserForm" class="admin-form modal-form">
+
+            <input type="hidden" id="adminUserId">
+
+            <input
+              type="text"
+              id="adminUserUsername"
+              placeholder="Username"
+              autocomplete="off"
+              required
+            >
+
+            <input
+              type="password"
+              id="adminUserPassword"
+              placeholder="Password"
+              autocomplete="new-password"
+            >
+
+            <select id="adminUserRole" required>
+              <option value="admin">Admin</option>
+              <option value="staff">Staff</option>
+            </select>
+
+            <select id="adminUserStatus" required>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+
+            <div class="modal-form-actions">
+
+              <button
+                type="submit"
+                id="saveAdminUserButton"
+                class="btn btn-secondary"
+              >
+                Save User
+              </button>
+
+              <button
+                type="button"
+                id="cancelAdminUserButton"
+                class="btn btn-outline"
+              >
+                Cancel
+              </button>
+
+            </div>
+
+          </form>
+
+        </div>
+
+        <!-- Admin Users Table -->
+        <div class="table-responsive">
+
+          <table class="admin-table" id="adminUsersManagementTable">
+
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody></tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+    </div>
 
     <div class="admin-modal hidden" id="scheduleModal" aria-hidden="true">
       <div class="modal-card modal-card--wide">
@@ -540,6 +664,6 @@
 <script src="js/students.js"></script>
 <script src="js/teachers.js"></script>
 <script src="js/teacherAssignments.js"></script>
+<script src="js/adminusers.js"></script>
 </body>
 </html>
-
