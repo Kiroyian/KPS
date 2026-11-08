@@ -11,6 +11,7 @@ const createTimetableRoutes = require("./routes/timetableRoutes");
 const createFeedbackRoutes = require("./routes/feedbackRoutes");
 const createTeacherRoutes = require("./routes/teacherRoutes");
 const createTeacherAssignmentRoutes = require("./routes/teacherAssignmentRoutes");
+const createAttendanceRoutes = require("./routes/attendanceRoutes");
 
 const app = express();
 const PORT = 3000;
@@ -61,7 +62,7 @@ async function startServer() {
         db = client.db(DB_NAME);
 
         await db.collection("publicAccounts").createIndex({ email: 1 }, { unique: true });
-
+        await db.collection("attendance").createIndex({ studentId: 1, date: 1 }, { unique: true });
         app.use("/api/auth", createAuthRoutes(db));
         app.use("/api/account", createPublicAccountRoutes(db));
         app.use("/api/users", createUserRoutes(db));
@@ -70,6 +71,7 @@ async function startServer() {
         app.use("/api/feedback", createFeedbackRoutes(db));
         app.use("/api/teachers", createTeacherRoutes(db));
         app.use("/api/teacherAssignments", createTeacherAssignmentRoutes(db));
+        app.use("/api/attendance", createAttendanceRoutes(db));
 
         console.log("Connected to MongoDB");
         console.log(`Database: ${DB_NAME}`);

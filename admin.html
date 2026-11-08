@@ -83,6 +83,11 @@
             <span class="admin-tool-icon" aria-hidden="true">&#43;</span>
             <span><strong>Admin Users Management</strong><small>Manage Administrator Accounts</small></span>
           </button>
+
+          <button id="openAttendanceModal" class="admin-tool-link" type="button">
+            <span class="admin-tool-icon" aria-hidden="true">&#43;</span>
+            <span><strong>Attendance Management</strong><small>Manage student attendance</small></span>
+          </button>
         </nav>
       </aside>
 
@@ -399,8 +404,8 @@
     </div>
 
     <!-- Teacher Assignment Modal -->
-<div class="admin-modal hidden" id="teacherAssignmentModal" aria-hidden="true">
-  <div class="modal-card modal-card--wide">
+   <div class="admin-modal hidden" id="teacherAssignmentModal" aria-hidden="true">
+   <div class="modal-card modal-card--wide">
 
     <div class="modal-header">
       <div>
@@ -519,8 +524,8 @@
 
     </div>
 
-  </div>
-  </div>
+    </div>
+    </div>
 
       <!-- Admin User Management Modal -->
     <div class="admin-modal hidden" id="adminUserManagementModal" aria-hidden="true">
@@ -657,6 +662,62 @@
         </div>
       </div>
     </div>
+
+    <!-- Attendance Management Modal -->
+    <div class="admin-modal hidden" id="attendanceModal">
+      <div class="modal-card modal-card--wide">
+
+        <div class="modal-header">
+          <h2>Student Attendance</h2>
+          <p>Manage student attendance records and track daily attendance.</p>
+          <button type="button" class="modal-close" data-modal="attendanceModal">×</button>
+        </div>
+
+        <!-- Attendance selection content goes here -->
+        <div class="Student-Management-actions">
+          <select id="attendanceClass" required>
+            <option value="">Select class</option>
+            <option value="Grade 1">Grade 1</option>
+            <option value="Grade 2">Grade 2</option>
+            <option value="Grade 3">Grade 3</option>
+            <option value="Grade 4">Grade 4</option>
+            <option value="Grade 5">Grade 5</option>
+            <option value="Grade 6">Grade 6</option>
+            <option value="Grade 7">Grade 7</option>
+            <option value="Grade 8">Grade 8</option>
+            <option value="Grade 9">Grade 9</option>
+          </select>
+
+          <input type="date" id="attendanceDate" required>
+          <button type="button" id="loadAttendanceButton" class="btn btn-secondary">
+            Load Students
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="admin-table" id="attendanceTable">
+            <thead>
+              <tr>
+                <th>Student Name</th>
+                <th>Admission No.</th>
+                <th>Class</th>
+                <th>Attendance Status</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Save Attendance Button -->
+        <div class="modal-form-actions">
+          <button type="button" id="saveAttendanceButton" class="btn btn-secondary">
+            Save Attendance
+          </button>
+      </div>
+    </div>
+
+    </div>
+
   </section>
 </main>
 
@@ -665,5 +726,6 @@
 <script src="js/teachers.js"></script>
 <script src="js/teacherAssignments.js"></script>
 <script src="js/adminusers.js"></script>
+<script src="js/attendance.js"></script>
 </body>
 </html>
