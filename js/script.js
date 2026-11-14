@@ -117,39 +117,68 @@ function initContactPage() {
     }
   });
 
-  contactForm.addEventListener('submit', event => {
+  
+  contactForm.addEventListener('submit', async event => {
     event.preventDefault();
+
     if (!contactForm.checkValidity()) {
       contactForm.reportValidity();
       return;
     }
+
     const name = document.getElementById('contactName')?.value.trim();
     const email = document.getElementById('contactEmail')?.value.trim();
     const phone = document.getElementById('contactPhone')?.value.trim();
     const topic = document.getElementById('contactTopic')?.value;
     const message = document.getElementById('contactMessage')?.value.trim();
-    const createdAt = new Date().toLocaleString();
 
-    const feedbacks = loadStorage(STORAGE_FEEDBACKS, []);
-    feedbacks.unshift({
-      id: Date.now(),
+    const feedback = {
       name,
       email,
       phone,
       topic,
-      message,
-      createdAt,
-      status: 'New',
-      response: ''
-    });
-    saveStorage(STORAGE_FEEDBACKS, feedbacks);
+      message
+    };
 
     if (contactFormNote) {
-      contactFormNote.textContent = 'Thank you! Your message has been sent to the admin.';
-      contactFormNote.className = 'contact-form-note success';
+      contactFormNote.textContent = 'Submitting your message...';
+      contactFormNote.className = 'contact-form-note';
     }
-    contactForm.reset();
+
+    try {
+      const response = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(feedback)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Failed to submit your message.');
+      }
+
+      if (contactFormNote) {
+        contactFormNote.textContent =
+          'Thank you! Your message has been sent to the admin.';
+        contactFormNote.className = 'contact-form-note success';
+      }
+
+      contactForm.reset();
+
+    } catch (error) {
+      console.error('Contact form submission failed:', error);
+
+      if (contactFormNote) {
+        contactFormNote.textContent =
+          'Sorry, your message could not be submitted. Please try again.';
+        contactFormNote.className = 'contact-form-note error';
+      }
+    }
   });
+
 }
 
 function initDownloadsPage() {
@@ -308,135 +337,319 @@ function renderAdminNotices(notices, container, onEdit, onDelete) {
   }
 }
 
-function renderAdminFeedbacks(feedbacks, container) {
-  container.innerHTML = '';
+
+async function renderAdminFeedbacks(feedbacks, container) {
+  container.replaceChildren();
+
   if (!feedbacks.length) {
-    container.innerHTML = '<p class="page-intro">No feedback messages have been submitted yet.</p>';
+    const emptyMessage = document.createElement('p');
+    emptyMessage.className = 'page-intro';
+    emptyMessage.textContent = 'No feedback messages have been submitted yet.';
+    container.appendChild(emptyMessage);
     return;
   }
 
+  // Render feedback fields as text to avoid interpreting user input as HTML.
   feedbacks.forEach(feedback => {
     const card = document.createElement('article');
     card.className = 'notice-card feedback-card';
-    card.innerHTML = `
-      <div class="feedback-meta">
-        <div>
-          <p class="notice-date">${feedback.createdAt}</p>
-          <p><strong>${feedback.topic}</strong></p>
-        </div>
-        <span class="feedback-status">${feedback.status}</span>
-      </div>
-      <h2>${feedback.name}</h2>
-      <p><strong>Email:</strong> ${feedback.email}</p>
-      <p><strong>Phone:</strong> ${feedback.phone}</p>
-      <div class="feedback-message">
-        <strong>Message:</strong>
-        <p>${feedback.message}</p>
-      </div>
-      <div class="feedback-response">
-        <label for="response-${feedback.id}">Admin Response</label>
-        <textarea id="response-${feedback.id}" class="feedback-response-input" data-id="${feedback.id}" placeholder="Write a response...">${feedback.response || ''}</textarea>
-      </div>
-      <div class="feedback-edit-form hidden" data-id="${feedback.id}">
-        <label>Name<input type="text" class="feedback-edit-name" value="${feedback.name}"></label>
-        <label>Email<input type="email" class="feedback-edit-email" value="${feedback.email}"></label>
-        <label>Phone<input type="tel" class="feedback-edit-phone" value="${feedback.phone}"></label>
-        <label>Topic<select class="feedback-edit-topic">
-          <option${feedback.topic === 'help' ? ' selected' : ''} value="help">Help</option>
-          <option${feedback.topic === 'feedback' ? ' selected' : ''} value="feedback">Feedback</option>
-          <option${feedback.topic === 'request' ? ' selected' : ''} value="request">Request</option>
-          <option${feedback.topic === 'admissions' ? ' selected' : ''} value="admissions">Admissions inquiry</option>
-        </select></label>
-        <label>Message<textarea class="feedback-edit-message">${feedback.message}</textarea></label>
-        <div class="modal-form-actions">
-          <button type="button" class="btn btn-secondary feedback-save-edit" data-id="${feedback.id}">Save Changes</button>
-          <button type="button" class="btn btn-outline feedback-cancel-edit" data-id="${feedback.id}">Cancel</button>
-        </div>
-      </div>
-      <div class="notice-actions">
-        <button type="button" class="btn btn-secondary feedback-save" data-id="${feedback.id}">Save Response</button>
-        <button type="button" class="btn btn-outline feedback-edit" data-id="${feedback.id}">Edit Message</button>
-        <button type="button" class="btn btn-outline feedback-delete" data-id="${feedback.id}">Delete</button>
-      </div>
-    `;
+
+    const addText = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = text ?? '';
+      return element;
+    };
+
+    const id = feedback._id;
+
+    const meta = document.createElement('div');
+    meta.className = 'feedback-meta';
+
+    const metaDetails = document.createElement('div');
+    metaDetails.append(
+      addText('p', 'notice-date', feedback.createdAt),
+      addText('p', '', feedback.topic)
+    );
+    metaDetails.lastElementChild.prepend(
+      document.createElement('strong')
+    );
+    metaDetails.lastElementChild.querySelector('strong').textContent = feedback.topic;
+    metaDetails.lastElementChild.lastChild.textContent = '';
+
+    const status = addText('span', 'feedback-status', feedback.status);
+    meta.append(metaDetails, status);
+
+    const heading = addText('h2', '', feedback.name);
+    const email = document.createElement('p');
+    email.append(addText('strong', '', 'Email: '), document.createTextNode(feedback.email ?? ''));
+
+    const phone = document.createElement('p');
+    phone.append(addText('strong', '', 'Phone: '), document.createTextNode(feedback.phone ?? ''));
+
+    const messageBox = document.createElement('div');
+    messageBox.className = 'feedback-message';
+    messageBox.append(
+      addText('strong', '', 'Message:'),
+      addText('p', '', feedback.message)
+    );
+
+    const responseBox = document.createElement('div');
+    responseBox.className = 'feedback-response';
+
+    const responseLabel = addText('label', '', 'Admin Response');
+    responseLabel.htmlFor = `response-${id}`;
+
+    const responseInput = document.createElement('textarea');
+    responseInput.id = `response-${id}`;
+    responseInput.className = 'feedback-response-input';
+    responseInput.dataset.id = id;
+    responseInput.placeholder = 'Write a response...';
+    responseInput.value = feedback.response || '';
+
+    responseBox.append(responseLabel, responseInput);
+
+    const editForm = document.createElement('div');
+    editForm.className = 'feedback-edit-form hidden';
+    editForm.dataset.id = id;
+
+    const addInput = (labelText, className, value, type = 'text') => {
+      const label = document.createElement('label');
+      label.append(document.createTextNode(labelText));
+
+      const input = document.createElement('input');
+      input.type = type;
+      input.className = className;
+      input.value = value ?? '';
+
+      label.appendChild(input);
+      editForm.appendChild(label);
+      return input;
+    };
+
+    addInput('Name', 'feedback-edit-name', feedback.name);
+    addInput('Email', 'feedback-edit-email', feedback.email, 'email');
+    addInput('Phone', 'feedback-edit-phone', feedback.phone, 'tel');
+
+    const topicLabel = document.createElement('label');
+    topicLabel.append(document.createTextNode('Topic'));
+
+    const topicSelect = document.createElement('select');
+    topicSelect.className = 'feedback-edit-topic';
+
+    [
+      ['help', 'Help'],
+      ['feedback', 'Feedback'],
+      ['request', 'Request'],
+      ['admissions', 'Admissions inquiry']
+    ].forEach(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      option.selected = feedback.topic === value;
+      topicSelect.appendChild(option);
+    });
+
+    topicLabel.appendChild(topicSelect);
+    editForm.appendChild(topicLabel);
+
+    const editMessageLabel = document.createElement('label');
+    editMessageLabel.append(document.createTextNode('Message'));
+
+    const editMessage = document.createElement('textarea');
+    editMessage.className = 'feedback-edit-message';
+    editMessage.value = feedback.message ?? '';
+    editMessageLabel.appendChild(editMessage);
+    editForm.appendChild(editMessageLabel);
+
+    const editActions = document.createElement('div');
+    editActions.className = 'modal-form-actions';
+
+    const saveEditButton = addText('button', 'btn btn-secondary feedback-save-edit', 'Save Changes');
+    saveEditButton.type = 'button';
+    saveEditButton.dataset.id = id;
+
+    const cancelEditButton = addText('button', 'btn btn-outline feedback-cancel-edit', 'Cancel');
+    cancelEditButton.type = 'button';
+    cancelEditButton.dataset.id = id;
+
+    editActions.append(saveEditButton, cancelEditButton);
+    editForm.appendChild(editActions);
+
+    const actions = document.createElement('div');
+    actions.className = 'notice-actions';
+
+    const saveResponseButton = addText('button', 'btn btn-secondary feedback-save', 'Save Response');
+    saveResponseButton.type = 'button';
+    saveResponseButton.dataset.id = id;
+
+    const editButton = addText('button', 'btn btn-outline feedback-edit', 'Edit Message');
+    editButton.type = 'button';
+    editButton.dataset.id = id;
+
+    const deleteButton = addText('button', 'btn btn-outline feedback-delete', 'Delete');
+    deleteButton.type = 'button';
+    deleteButton.dataset.id = id;
+
+    actions.append(saveResponseButton, editButton, deleteButton);
+
+    card.append(meta, heading, email, phone, messageBox, responseBox, editForm, actions);
     container.appendChild(card);
   });
 
   container.querySelectorAll('.feedback-save').forEach(button => {
-    button.addEventListener('click', () => {
-      const id = Number(button.dataset.id);
+    button.addEventListener('click', async () => {
+      const id = button.dataset.id;
       const textarea = container.querySelector(`textarea[data-id="${id}"]`);
       const response = textarea?.value.trim() || '';
-      const feedbacks = loadStorage(STORAGE_FEEDBACKS, []);
-      const index = feedbacks.findIndex(item => item.id === id);
-      if (index === -1) return;
-      feedbacks[index].response = response;
-      feedbacks[index].status = response ? 'Replied' : 'New';
-      saveStorage(STORAGE_FEEDBACKS, feedbacks);
-      renderAdminFeedbacks(feedbacks, container);
-      alert('Response saved successfully.');
+
+      try {
+        const currentResponse = await fetch(`/api/feedback/${encodeURIComponent(id)}`);
+        if (!currentResponse.ok) throw new Error('Could not retrieve feedback.');
+
+        const feedback = await currentResponse.json();
+
+        const result = await fetch(`/api/feedback/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: feedback.name,
+            email: feedback.email,
+            phone: feedback.phone,
+            topic: feedback.topic,
+            message: feedback.message,
+            response,
+            status: response ? 'Replied' : 'New'
+          })
+        });
+
+        const data = await result.json();
+        if (!result.ok || !data.success) {
+          throw new Error(data.message || 'Failed to save response.');
+        }
+
+        await loadAdminFeedbacks(container);
+        alert('Response saved successfully.');
+      } catch (error) {
+        console.error('Error saving feedback response:', error);
+        alert('Could not save the response. Please try again.');
+      }
     });
   });
 
   container.querySelectorAll('.feedback-edit').forEach(button => {
     button.addEventListener('click', () => {
-      const id = Number(button.dataset.id);
-      const editForm = container.querySelector(`.feedback-edit-form[data-id="${id}"]`);
-      if (editForm) {
-        editForm.classList.toggle('hidden');
-      }
+      const form = container.querySelector(
+        `.feedback-edit-form[data-id="${button.dataset.id}"]`
+      );
+      form?.classList.toggle('hidden');
     });
   });
 
   container.querySelectorAll('.feedback-cancel-edit').forEach(button => {
     button.addEventListener('click', () => {
-      const id = Number(button.dataset.id);
-      const editForm = container.querySelector(`.feedback-edit-form[data-id="${id}"]`);
-      if (editForm) {
-        editForm.classList.add('hidden');
-      }
+      const form = container.querySelector(
+        `.feedback-edit-form[data-id="${button.dataset.id}"]`
+      );
+      form?.classList.add('hidden');
     });
   });
 
   container.querySelectorAll('.feedback-save-edit').forEach(button => {
-    button.addEventListener('click', () => {
-      const id = Number(button.dataset.id);
-      const feedbacks = loadStorage(STORAGE_FEEDBACKS, []);
-      const index = feedbacks.findIndex(item => item.id === id);
-      if (index === -1) return;
-      const card = container.querySelector(`.feedback-edit-form[data-id="${id}"]`);
-      const nameValue = card.querySelector('.feedback-edit-name')?.value.trim();
-      const emailValue = card.querySelector('.feedback-edit-email')?.value.trim();
-      const phoneValue = card.querySelector('.feedback-edit-phone')?.value.trim();
-      const topicValue = card.querySelector('.feedback-edit-topic')?.value;
-      const messageValue = card.querySelector('.feedback-edit-message')?.value.trim();
-      feedbacks[index] = {
-        ...feedbacks[index],
-        name: nameValue,
-        email: emailValue,
-        phone: phoneValue,
-        topic: topicValue,
-        message: messageValue
-      };
-      saveStorage(STORAGE_FEEDBACKS, feedbacks);
-      renderAdminFeedbacks(feedbacks, container);
-      alert('Feedback values updated.');
+    button.addEventListener('click', async () => {
+      const id = button.dataset.id;
+      const form = container.querySelector(
+        `.feedback-edit-form[data-id="${id}"]`
+      );
+
+      const name = form?.querySelector('.feedback-edit-name')?.value.trim();
+      const email = form?.querySelector('.feedback-edit-email')?.value.trim();
+      const phone = form?.querySelector('.feedback-edit-phone')?.value.trim();
+      const topic = form?.querySelector('.feedback-edit-topic')?.value;
+      const message = form?.querySelector('.feedback-edit-message')?.value.trim();
+
+      if (!name || !email || !phone || !topic || !message) {
+        alert('Please complete all feedback fields.');
+        return;
+      }
+
+      try {
+        const currentResponse = await fetch(`/api/feedback/${encodeURIComponent(id)}`);
+        if (!currentResponse.ok) throw new Error('Could not retrieve feedback.');
+
+        const current = await currentResponse.json();
+
+        const result = await fetch(`/api/feedback/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            email,
+            phone,
+            topic,
+            message,
+            status: current.status,
+            response: current.response || ''
+          })
+        });
+
+        const data = await result.json();
+        if (!result.ok || !data.success) {
+          throw new Error(data.message || 'Failed to update feedback.');
+        }
+
+        await loadAdminFeedbacks(container);
+        alert('Feedback updated successfully.');
+      } catch (error) {
+        console.error('Error updating feedback:', error);
+        alert('Could not update feedback. Please try again.');
+      }
     });
   });
 
   container.querySelectorAll('.feedback-delete').forEach(button => {
-    button.addEventListener('click', () => {
-      const id = Number(button.dataset.id);
-      const feedbacks = loadStorage(STORAGE_FEEDBACKS, []);
-      const index = feedbacks.findIndex(item => item.id === id);
-      if (index === -1) return;
-      feedbacks.splice(index, 1);
-      saveStorage(STORAGE_FEEDBACKS, feedbacks);
-      renderAdminFeedbacks(feedbacks, container);
-      alert('Feedback deleted successfully.');
+    button.addEventListener('click', async () => {
+      const id = button.dataset.id;
+
+      if (!confirm('Are you sure you want to delete this feedback message?')) {
+        return;
+      }
+
+      try {
+        const result = await fetch(`/api/feedback/${encodeURIComponent(id)}`, {
+          method: 'DELETE'
+        });
+
+        const data = await result.json();
+        if (!result.ok || !data.success) {
+          throw new Error(data.message || 'Failed to delete feedback.');
+        }
+
+        await loadAdminFeedbacks(container);
+        alert('Feedback deleted successfully.');
+      } catch (error) {
+        console.error('Error deleting feedback:', error);
+        alert('Could not delete feedback. Please try again.');
+      }
     });
   });
 }
+
+async function loadAdminFeedbacks(container) {
+  container.textContent = 'Loading feedback...';
+
+  try {
+    const response = await fetch('/api/feedback');
+    if (!response.ok) throw new Error('Failed to fetch feedback.');
+
+    const feedbacks = await response.json();
+    await renderAdminFeedbacks(feedbacks, container);
+  } catch (error) {
+    console.error('Error loading feedback:', error);
+    container.textContent = 'Could not load feedback messages. Please try again.';
+  }
+}
+
 
 async function initAdminPage() {
   const loginForm = document.getElementById('adminLoginForm');
@@ -631,11 +844,11 @@ async function initAdminPage() {
   }
 
   if (openFeedbackButton) {
-    openFeedbackButton.addEventListener('click', () => {
-      renderAdminFeedbacks(loadStorage(STORAGE_FEEDBACKS, []), adminFeedbackList);
-      openModal(feedbackModal);
-    });
-  }
+  openFeedbackButton.addEventListener('click', async () => {
+    openModal(feedbackModal);
+    await loadAdminFeedbacks(adminFeedbackList);
+  });
+}
 
   document.querySelectorAll('.modal-close').forEach(button => {
     button.addEventListener('click', () => {
