@@ -2,3 +2,10 @@ node_modules/
 .venv/
 .env
 .vscode/
+
+# .NET generated files
+bin/
+obj/
+
+# Old backup files
+Program.cs.backup-before-mcp
